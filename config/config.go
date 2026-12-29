@@ -64,6 +64,17 @@ type Config struct {
 	//   text-embedding-3-large  → 3072
 	//   nomic-embed-text         → 768
 	EmbeddingDim int
+
+	// embedder endpoint config. EmbeddingBaseURL and
+	// EmbeddingAPIKey let the embedder talk to a different OpenAI-
+	// compatible endpoint than the chat client. The motivating case:
+	// a hosted chat model (Ollama Cloud, OpenAI, Groq, ...) plus a
+	// local embedder (Ollama, LM Studio, ...) — some hosted providers
+	// do not expose embedding models. When EmbeddingBaseURL is empty,
+	// the embedder reuses BaseURL/APIKey, preserving "one server for
+	// everything" for the simple case.
+	EmbeddingBaseURL string
+	EmbeddingAPIKey  string
 }
 
 // Load reads configuration from the environment, applying defaults
@@ -115,6 +126,13 @@ func Load() Config {
 	// dropping and recreating the documents table.
 	if cfg.EmbeddingDim == 0 {
 		cfg.EmbeddingDim = 768
+	}
+
+	if cfg.EmbeddingBaseURL == "" {
+		cfg.EmbeddingBaseURL = cfg.BaseURL
+		if cfg.EmbeddingAPIKey == "" {
+			cfg.EmbeddingAPIKey = cfg.APIKey
+		}
 	}
 
 	return cfg
