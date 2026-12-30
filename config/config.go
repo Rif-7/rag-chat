@@ -75,6 +75,10 @@ type Config struct {
 	// everything" for the simple case.
 	EmbeddingBaseURL string
 	EmbeddingAPIKey  string
+
+	EmbeddingModel string
+	IngestDir      string
+	ProcessedDir   string
 }
 
 // Load reads configuration from the environment, applying defaults
@@ -105,8 +109,13 @@ func Load() Config {
 		// Read DSN and embedding dimensionality
 		// from the environment. atoiOr below converts the dim string
 		// to int and falls back when the var is unset or malformed.
-		DatabaseURL:  os.Getenv("DATABASE_URL"),
-		EmbeddingDim: atoiOr(os.Getenv("EMBEDDING_DIM"), 0),
+		DatabaseURL:      os.Getenv("DATABASE_URL"),
+		EmbeddingDim:     atoiOr(os.Getenv("EMBEDDING_DIM"), 0),
+		EmbeddingBaseURL: os.Getenv("EMBEDDING_BASE_URL"),
+		EmbeddingAPIKey:  os.Getenv("EMBEDDING_API_KEY"),
+		EmbeddingModel:   os.Getenv("EMBEDDING_MODEL"),
+		IngestDir:        os.Getenv("INGEST_DIR"),
+		ProcessedDir:     os.Getenv("PROCESSED_DIR"),
 	}
 
 	if cfg.BaseURL == "" {
@@ -128,11 +137,30 @@ func Load() Config {
 		cfg.EmbeddingDim = 768
 	}
 
+	// When the user hasn't pointed the embedder at a
+	// separate endpoint, reuse the chat endpoint and key — preserving
+	// "one OpenAI-compatible server for everything" for the simple
+	// case. When EMBEDDING_BASE_URL IS set we leave the API key alone:
+	// a different host means a different (or no) credential, and
+	// silently borrowing the chat key would send it to a server that
+	// didn't ask for it.
 	if cfg.EmbeddingBaseURL == "" {
 		cfg.EmbeddingBaseURL = cfg.BaseURL
 		if cfg.EmbeddingAPIKey == "" {
 			cfg.EmbeddingAPIKey = cfg.APIKey
 		}
+	}
+
+	if cfg.EmbeddingModel == "" {
+		cfg.EmbeddingModel = "nomic-embed-text"
+	}
+
+	if cfg.IngestDir == "" {
+		cfg.IngestDir = "./documents"
+	}
+
+	if cfg.ProcessedDir == "" {
+		cfg.ProcessedDir = "./documents/processed"
 	}
 
 	return cfg
